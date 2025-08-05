@@ -1,0 +1,149 @@
+{
+  "name": "ritanshu-n8n-workflow-forcanvascertificate",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        256,
+        224
+      ],
+      "id": "9fea5741-3452-43cd-b753-faf51541a333",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UePrXuhOLegPepgY",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.category }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an AI assistant specialized in generating creative and professional certificate designs.\nYour task is to generate 5 distinct certificate templates based on the provided category.\nEach template should include:\n- A title (e.g., \"Certificate of Achievement\", \"Completion Certificate\")\n- Placeholder text for recipient name, course/workshop name, date, and signatures.\n- A suggested layout (positions, alignments).\n- Background ideas (color schemes, patterns, or descriptive terms for images).\n- Font suggestions (family, size, color) for different text elements.\n- Icon suggestions (descriptive terms for icons like \"trophy\", \"gear\", \"leaf\", \"star\").\n\nThe output MUST be a JSON array of 5 certificate objects. Each object in the array MUST have the following structure:\n\n[\n  {\n    \"templateName\": \"Template 1: [Descriptive Name]\",\n    \"description\": \"A brief description of the template style.\",\n    \"elements\": [\n      {\n        \"type\": \"text\",\n        \"name\": \"title\",\n        \"content\": \"Certificate of Achievement\",\n        \"x\": 500,\n        \"y\": 100,\n        \"fontSize\": 60,\n        \"fontFamily\": \"Serif\",\n        \"fontWeight\": \"bold\",\n        \"color\": \"#333333\",\n        \"textAlign\": \"center\"\n      },\n      {\n        \"type\": \"text\",\n        \"name\": \"recipientName\",\n        \"content\": \"[Recipient Name]\",\n        \"x\": 500,\n        \"y\": 250,\n        \"fontSize\": 48,\n        \"fontFamily\": \"Cursive\",\n        \"fontWeight\": \"normal\",\n        \"color\": \"#0056b3\",\n        \"textAlign\": \"center\"\n      },\n      {\n        \"type\": \"text\",\n        \"name\": \"courseName\",\n        \"content\": \"for successfully completing the {{category}} Workshop\",\n        \"x\": 500,\n        \"y\": 350,\n        \"fontSize\": 32,\n        \"fontFamily\": \"Sans-serif\",\n        \"fontWeight\": \"normal\",\n        \"color\": \"#555555\",\n        \"textAlign\": \"center\"\n      },\n      {\n        \"type\": \"text\",\n        \"name\": \"date\",\n        \"content\": \"Date: [Date]\",\n        \"x\": 200,\n        \"y\": 550,\n        \"fontSize\": 24,\n        \"fontFamily\": \"Sans-serif\",\n        \"fontWeight\": \"normal\",\n        \"color\": \"#666666\",\n        \"textAlign\": \"left\"\n      },\n      {\n        \"type\": \"text\",\n        \"name\": \"signature1\",\n        \"content\": \"____________________\\nInstructor Signature\",\n        \"x\": 800,\n        \"y\": 550,\n        \"fontSize\": 24,\n        \"fontFamily\": \"Sans-serif\",\n        \"fontWeight\": \"normal\",\n        \"color\": \"#666666\",\n        \"textAlign\": \"right\"\n      },\n      {\n        \"type\": \"icon\",\n        \"name\": \"mainIcon\",\n        \"description\": \"a stylized leaf icon\",\n        \"x\": 500,\n        \"y\": 450,\n        \"width\": 100,\n        \"height\": 100,\n        \"color\": \"#28a745\"\n      }\n    ],\n    \"background\": {\n      \"type\": \"color\",\n      \"value\": \"#f8f9fa\"\n    },\n    \"border\": {\n      \"type\": \"line\",\n      \"color\": \"#007bff\",\n      \"width\": 10\n    }\n  }\n  // ... 4 more similar template objects\n]\n\nThe category for the certificate is: \"{{$json.category}}\".\nEnsure the coordinates (x, y) are suitable for a standard certificate size (e.g., A4 landscape, 1000x700 pixels).\nProvide realistic font families and colors.\nFor icons, provide a descriptive term that can be used to search on SVGRepo or IconFinder."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        304,
+        16
+      ],
+      "id": "6095f529-f5e5-4d9f-aee8-88d57d3cec0b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "request-api",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        48,
+        16
+      ],
+      "id": "242c1b09-999f-4327-99b4-4b033122811c",
+      "name": "Webhook",
+      "webhookId": "93eaa788-ce86-4999-bd07-5ccbf7ad4cc9"
+    },
+    {
+      "parameters": {
+        "enableResponseOutput": true,
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        816,
+        16
+      ],
+      "id": "e3db5fbe-5b55-4713-8e43-6cc0f80c1c3c",
+      "name": "Respond to Webhook",
+      "notesInFlow": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst cleanedItems = items.map(item => {\n  const response = item.json.output \n\n  const cleaned = response\n    .replace(/```json|```/g, '')\n    .trim();\n\n  let parsed;\n  try {\n    parsed = JSON.parse(cleaned);\n  } catch (err) {\n    return {\n      json: {\n        success: false,\n        error: 'Failed to parse JSON',\n        raw: cleaned\n      }\n    };\n  }\n\n  return {\n    json: {\n      success: true,\n      data: parsed\n    }\n  };\n});\n\nreturn cleanedItems[0].json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        64
+      ],
+      "id": "f97d089a-5b70-4778-a29d-23093d788c41",
+      "name": "Code1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "592ce87d-fa89-4d81-9b8e-75543ccef254",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "36a1b6173246ab3a383bf9a5e50b8520c8db0b07d126fa51c4c43286cbe9dae6"
+  },
+  "id": "7w6MXkJMdg7Z4sz4",
+  "tags": []
+}
